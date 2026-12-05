@@ -1,17 +1,19 @@
 # 8. Crosscutting Concepts
 
+This section describes the ideas that apply across the whole app: security, validation, errors, storage, accessibility and testing.
+
 ## Authentication and authorisation
 
 Not applicable: the app has no accounts, users or server. Camera, clipboard and share permissions are granted by the browser when the user uses each feature.
 
 ## Security and privacy
 
-- **No data leaves the device.** The Content Security Policy in `vite.config.ts` sets `connect-src 'self'` and `default-src 'self'`. The browser blocks any other request. `e2e/quality.spec.ts` checks for third-party requests and CSP violations.
-- **Scanned content is untrusted.** `src/lib/parse.ts` says so in its header. Only `http`, `https`, `mailto`, `tel` and `sms` become links (`isSafeLink`). Other text is shown as text. `linkWarnings` flags a hidden destination (user-info in the URL), look-alike or punycode hosts, and plain `http`.
+- **No data leaves the device.** The Content Security Policy in `vite.config.ts` sets `connect-src 'self'` and `default-src 'self'`, so the browser blocks any other request. `e2e/quality.spec.ts` checks for requests to other origins and for policy violations.
+- **Scanned content is untrusted.** `src/lib/parse.ts` says so in its header. Only `http`, `https`, `mailto`, `tel` and `sms` become links (`isSafeLink`). Other text is shown as text. `linkWarnings` flags a hidden destination (user info in the URL), look-alike or punycode hosts, and plain `http`.
 - **Contact and calendar files are rebuilt.** The `.vcf` and `.ics` files are built from checked fields, not from the raw scanned text (`src/features/scan/ResultCard.tsx`, `src/lib/review-fixes.test.ts`).
 - **Wi-Fi passwords** are masked in the result card until the user reveals them. `redactSecrets` in `src/lib/history.ts` removes them before saving.
-- **Uploaded logos** are re-encoded as plain PNG (`logoFromFile` in `src/lib/files.ts`). `src/lib/render.ts` rejects a logo whose data is not an image.
-- **Secrets.** The app holds no secrets, keys or tokens. The repo has no `.env` file (`.gitignore` excludes `.env` and `.env.*`).
+- **Uploaded logos** are re-encoded as plain PNG (`logoFromFile` in `src/lib/files.ts`). Logos over 10 MB are refused. `src/lib/render.ts` rejects a logo whose data is not an image.
+- **Secrets.** The app holds no secrets, keys or tokens. The repository has no `.env` file, and `.gitignore` excludes `.env` and `.env.*` except `.env.example`.
 
 ## Input validation
 
@@ -29,7 +31,7 @@ Not applicable: the app has no accounts, users or server. Camera, clipboard and 
 
 ## Logging and monitoring
 
-No logging or telemetry. The app sends nothing and writes nothing to the console in production code. Errors are shown in the UI only. (`.claude/plans/qr-studio.plan.md`)
+No logging or telemetry. The app sends nothing, and it writes nothing to the console in production code. Errors are shown in the UI only (`.claude/plans/qr-studio.plan.md`).
 
 ## Persistence
 
@@ -39,7 +41,7 @@ No logging or telemetry. The app sends nothing and writes nothing to the console
 | History on or off setting | `localStorage`, one key | Same as above | `src/lib/history.ts` |
 | App files, reader and fonts | Service worker cache | Replaced when a new version is published | `vite.config.ts` |
 
-Only `src/lib/history.ts` touches browser storage. The entries are plain JSON.
+Only `src/lib/history.ts` touches browser storage. The entries are plain JSON. A repeated code moves to the top of the list instead of appearing twice.
 
 ## Configuration
 
@@ -59,8 +61,8 @@ Not applicable: the interface text is English only. No translation library is us
 
 ## Performance
 
-- The barcode reader (about 1 MB of WebAssembly) loads on first use through a dynamic `import()` (`src/features/scan/ScanPanel.tsx`).
-- Batch generation yields to the browser every 20 codes so progress paints (`src/lib/batch.ts`).
+- The barcode reader (about 1 MB of WebAssembly) loads on first use through a dynamic `import()` (`src/features/scan/ScanPanel.tsx`, `src/features/create/CreatePanel.tsx`).
+- Batch generation yields to the browser every 20 codes so that progress paints (`src/lib/batch.ts`).
 - Camera frames are scaled down to 960 px for fast reads, and images to 2400 px for thorough reads.
 
 ## Offline and updates
@@ -69,4 +71,6 @@ The service worker is set to `autoUpdate`. It checks for a new version when onli
 
 ## Testing
 
-Covered in detail in the [traceability matrix](../requirements/traceability-matrix.md). Unit tests draw and read real codes in Node with the WebAssembly reader (`src/test/zxing-node.ts`). Component tests use jsdom. End-to-end tests run on the production build in Chromium.
+The testing approach is decided in [ADR-0007](../04-adr/0007-test-with-real-codes-and-a-browser-suite.md). Unit tests draw and read real codes in Node with the WebAssembly reader (`src/test/zxing-node.ts`). Component tests use jsdom. End-to-end tests run on the production build in Chromium, on a desktop and a Pixel 7 viewport. The requirements each test covers are in the [traceability matrix](../05-rtm/README.md).
+
+**Evidence:** `vite.config.ts`, `src/lib/`, `src/features/`, `src/App.tsx`, `src/components/ErrorBoundary.tsx`, `e2e/quality.spec.ts`, `eslint.config.js`, `.gitignore`
